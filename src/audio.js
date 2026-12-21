@@ -10,7 +10,7 @@
   session();
   const rnd = (a, b) => a + Math.random() * (b - a);
 
-  // 每个整秒存放一条语音，0–9 秒是十到一，第 10 秒起是齐声祝福和欢呼。
+  // 现场录音连续播放，欢呼起点对齐零点。静音或切到后台后按实际时间续播。
   let speech = null, bed = null, speaker = null;
   function loadVoice() {
     const unpack = bytes => ctx.decodeAudioData(bytes, b => { speech = b; }, () => {});
@@ -21,17 +21,30 @@
       unpack(Uint8Array.from(atob(clip), c => c.charCodeAt(0)).buffer);
     }
   }
-  function voice(n) {
-    if (!ok() || !speech || document.hidden) return;
-    const t = ctx.currentTime, gain = bed.gain;
+  let voiceZero = null;
+  function stopVoice() {
     if (speaker) speaker.stop();
+    speaker = null;
+    if (bed) {
+      bed.gain.cancelScheduledValues(ctx.currentTime);
+      bed.gain.setTargetAtTime(1, ctx.currentTime, .04);
+    }
+  }
+  function voice(zeroAt) {
+    if (!ok() || !speech || document.hidden) return;
+    if (speaker && voiceZero === zeroAt) return;
+    const offset = Math.max(0, 10 + (Date.now() - zeroAt) / 1000);
+    if (offset >= speech.duration) return;
+    stopVoice();
+    voiceZero = zeroAt;
+    const t = ctx.currentTime, gain = bed.gain;
     speaker = ctx.createBufferSource();
     speaker.buffer = speech;
     speaker.connect(out);
     gain.cancelScheduledValues(t);
-    gain.setTargetAtTime(n ? .29 : .13, t, .015);
-    gain.setTargetAtTime(1, t + (n ? .62 : 2.3), .12);
-    speaker.start(t, 10 - n, n ? .995 : 4);
+    gain.setTargetAtTime(.2, t, .025);
+    gain.setTargetAtTime(1, t + Math.max(0, 11.8 - offset), .38);
+    speaker.start(t, offset);
   }
   function ensure() {
     if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return true; }
@@ -195,14 +208,14 @@
     setMode('file');
   }
   function setMuted(m) {
-    if (m && speaker) speaker.stop();
+    if (m) stopVoice();
     muted = m;
     try { localStorage.setItem('ny-muted', m ? '1' : '0'); } catch (e) {}
     if (out) out.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.05);
   }
   function pause(hidden) {
     if (!ctx) return;
-    if (hidden && speaker) speaker.stop();
+    if (hidden) stopVoice();
     if (hidden) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {});
   }
   window.Snd = { ensure, voice, boom, whistle, crackle, rattle, tick, chime, startMusic, setMuted, pause, setMode, loadFile, isMuted: () => muted, mode: () => mode, fileName: () => fname };

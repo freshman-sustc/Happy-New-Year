@@ -198,9 +198,9 @@
   function loopMid() {
     if (!mid || mid.done) return;
     const r = mid.zeroAt - now(), n = r > 0 ? Math.min(10, Math.ceil(r / 1000)) : 0;
+    Snd.voice(mid.zeroAt);
     if (n !== mid.last) {
       mid.last = n;
-      Snd.voice(n);
       const N = $('num'), R = $('ring');
       N.className = ''; void N.offsetWidth;
       if (n > 0) {
@@ -231,8 +231,7 @@
     return `跨年反应 ${s} 秒 · 慢慢来，好运不赶路`;
   }
   function finale(d) {
-    // 最后一秒允许抢跑，仍在原定零点送出祝福。
-    if (mid.last !== 0) setTimeout(() => Snd.voice(0), Math.max(0, mid.zeroAt - now()));
+    // 提前点击时仍让现场录音自然过渡到零点欢呼。
     mid.done = true; mid = null;
     hide('mid'); stage = 'end';
     const E = $('end');
