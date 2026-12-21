@@ -44,8 +44,14 @@ node dev-server.mjs --host 127.0.0.1
 本站从 `gh-pages` 分支的根目录发布。顶部的「打开贺卡」指向网站首页，「查看访问统计」指向同一目录下的 `stats.html`。
 
 1. 在 `main` 分支修改源码，运行 `python3 build.py`，提交源码和构建结果。
-2. 将 `dist/` 内的文件同步到 `gh-pages` 分支根目录，保留 `index.html`、`新年好.html` 和 `stats.html`。仅更新 `main` 不会自动更新线上版本。
+2. 将 `dist/` 内的文件同步到 `gh-pages` 分支根目录，包括三个 HTML 文件和两张分享封面 `share.jpg`、`share-square.jpg`。仅更新 `main` 不会自动更新线上版本。
 3. 在 [Actions](https://github.com/freshman-sustc/Happy-New-Year/actions) 确认部署成功后，打开顶部的两个链接检查页面。
+
+### 分享封面
+
+Facebook 的 Open Graph 封面为 [横版图片](https://freshman-sustc.github.io/Happy-New-Year/share.jpg)（1200 × 630），另为聊天缩略图提供 [方版图片](https://freshman-sustc.github.io/Happy-New-Year/share-square.jpg)（600 × 600）。实际预览由客户端决定。微信自定义分享还需要公众号 JS-SDK 授权和签名。
+
+替换封面时请更新 `src/` 下的两张同名图片并重新打包。迁移到其他网址时，同步修改 `src/index.html` 中的分享地址、图片地址和 canonical 链接。
 
 ## 文件说明
 
@@ -55,10 +61,12 @@ node dev-server.mjs --host 127.0.0.1
 ├── dev-server.mjs      本地预览 dist/，默认端口 7100
 ├── package.json        npm 脚本
 ├── dist/
+│   ├── share.jpg 和 share-square.jpg  分享封面
 │   ├── index.html      网页入口
 │   ├── 新年好.html     与 index.html 内容相同
 │   └── stats.html      访问统计页
 └── src/
+    ├── share.jpg 和 share-square.jpg  封面原图
     ├── index.html      页面结构、样式、信封与信件
     ├── app.js          倒计时、许愿、抽签和海报交互
     ├── fx.js           烟花、星空和城市夜景

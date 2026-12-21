@@ -31,6 +31,8 @@ def main():
     alias = OUT.with_name('新年好.html')
     alias.write_text(out, encoding='utf-8')
     print(f'已同步 {alias.relative_to(ROOT)}，避免中文副本漏掉更新')
+    for image in ('share.jpg', 'share-square.jpg'):
+        (OUT.parent / image).write_bytes((SRC / image).read_bytes())
     stats = SRC / 'stats.html'
     if stats.exists():
         stats_out = OUT.with_name('stats.html')
