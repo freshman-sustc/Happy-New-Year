@@ -102,7 +102,7 @@ Facebook 的 Open Graph 封面为 [横版图片](https://freshman-sustc.github.i
 - **分享海报：** 有愿望海报和新年签海报两种。
   - 两种样式：夜空和红色。
   - 可以用本机照片当背景。
-- **提前跨年：** 随时彩排一次 10 秒的零点倒数。彩排和上海时间跨年均使用现场录音，中文倒数后接零点欢呼。右上角的静音开关同时控制配音、音乐和音效。
+- **提前跨年：** 随时彩排一次 10 秒的零点倒数。彩排和上海时间跨年均使用现场录音，中文倒数后，欢呼声中会响起两声「新年快乐」。右上角的静音开关同时控制配音、音乐和音效。
 - **背景音乐：** 三种选择。
   - 自带的八音盒《友谊地久天长》（传统民歌，公有领域）
   - 看的人从自己设备里选一首
@@ -117,4 +117,4 @@ Facebook 的 Open Graph 封面为 [横版图片](https://freshman-sustc.github.i
 
 ## 跨年现场录音
 
-[NEW_YEAR_2012.wav](https://freesound.org/people/GaryBard/sounds/140198/) 由 GaryBard 于 2012 年元旦在台北信义区录制，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。贺卡截取开头的倒数和欢呼，调整节奏、均衡与音量，淡出并转码为 MP3。再发布时请保留署名、来源、许可和修改说明。
+倒数和欢呼取自 [NEW_YEAR_2012.wav](https://freesound.org/people/GaryBard/sounds/140198/)，两声「新年快乐」取自 [NEW_YEAR_2013.wav](https://freesound.org/people/GaryBard/sounds/172872/) 约 04:04 至 04:09 的片段。两段原声均由 GaryBard 在台北信义区录制，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。贺卡对录音做了剪辑、倒数节奏校准、均衡、混音和 MP3 转码。再发布时请保留署名、来源、许可和修改说明。

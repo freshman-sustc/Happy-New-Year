@@ -43,7 +43,7 @@
     speaker.connect(out);
     gain.cancelScheduledValues(t);
     gain.setTargetAtTime(.2, t, .025);
-    gain.setTargetAtTime(1, t + Math.max(0, 11.8 - offset), .38);
+    gain.setTargetAtTime(1, t + Math.max(0, 15.15 - offset), .38);
     speaker.start(t, offset);
   }
   function ensure() {
