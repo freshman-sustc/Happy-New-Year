@@ -161,6 +161,7 @@
   function stepGlyph(now) {
     for (let i = glyph.length - 1; i >= 0; i--) {
       const g = glyph[i];
+      if (now < g.t0) continue;
       if (now >= g.end) {
         add({ x: g.x, y: g.y, vx: rnd(-0.6, 0.6), vy: rnd(-0.5, 0.3), life: rnd(50, 90), max: 90, col: g.col, s: g.s, g: 0.045, d: 0.97, fl: 0, tr: 0, cr: 0 });
         glyph[i] = glyph[glyph.length - 1]; glyph.pop(); continue;
@@ -168,7 +169,19 @@
       const p = Math.max(0, Math.min(1, (now - g.t0) / g.dur)), e = 1 - Math.pow(1 - p, 3);
       g.x = g.sx + (g.tx - g.sx) * e;
       g.y = g.sy + (g.ty - g.sy) * e - Math.sin(p * Math.PI) * 30;
+      if (!RM && g.kind) {
+        const t = (now - g.start) / 1000;
+        if (g.kind === 'butterfly') {
+          g.x = g.cx + (g.x - g.cx) * (.82 + .18 * Math.cos(t * 6));
+          g.y -= 10 * Math.sin(t * 3) * e;
+        } else if (g.kind === 'galaxy') {
+          const a = t * .85, dx = g.x - g.cx, dy = g.y - g.cy;
+          g.x = g.cx + dx * Math.cos(a) - dy * Math.sin(a);
+          g.y = g.cy + (dx * Math.sin(a) + dy * Math.cos(a)) * .72;
+        }
+      }
       C.globalAlpha = p < 1 ? 0.9 : 0.62 + 0.38 * Math.sin(now / 180 + g.ph);
+      if (g.kind) C.globalAlpha *= .56;
       C.fillStyle = g.col; C.fillRect(g.x - g.s / 2, g.y - g.s / 2, g.s, g.s);
     }
   }
@@ -222,6 +235,58 @@
     const cx = W / 2, cy = H * (o.y || 0.3), now = performance.now(), cols = (o.cols || ['gold', 'white']).map(c => PAL[c] || c);
     for (const [px, py] of pts) glyph.push({ sx: cx + rnd(-8, 8), sy: cy + rnd(-8, 8), x: cx, y: cy, tx: cx + px, ty: cy + py, t0: now + rnd(0, 200), dur: rnd(900, 1400), end: now + (o.hold || 3400), col: pick(cols), s: rnd(1.7, 2.5), ph: rnd(0, 6.28) });
     burst(cx, cy, { type: 'peony', s: 1.2, cols: o.cols || ['gold', 'white'] });
+  };
+  // 彩蛋共享文字烟花的聚散效果，坐标以图案半径为单位。
+  FX.pattern = kind => {
+    const cx = W / 2, cy = H * .47, radius = Math.min(W * .37, H * .18, 200);
+    const start = performance.now(), tau = Math.PI * 2;
+    const trace = (n, curve, colors, delay = 0) => {
+      const steps = RM ? Math.ceil(n / 2) : n;
+      for (let i = 0; i < steps; i++) {
+        const u = i / steps, [x, y] = curve(u);
+        glyph.push({ kind, cx, cy, start, sx: cx, sy: cy, x: cx, y: cy,
+          tx: cx + x * radius, ty: cy + y * radius, t0: start + delay + u * 210,
+          dur: RM ? 320 : rnd(730, 910), end: start + 2950 + rnd(0, 280),
+          col: PAL[pick(colors)], s: rnd(1.7, 2.8), ph: rnd(0, tau) });
+      }
+    };
+    const polar = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
+    if (kind === 'star') {
+      const tip = i => polar(tau * i / 10 - Math.PI / 2, i % 2 ? .44 : 1);
+      [1, .69].forEach((scale, j) => trace(210, u => {
+        const i = Math.floor(u * 10), f = u * 10 - i, a = tip(i), b = tip(i + 1);
+        return a.map((v, k) => scale * (v + f * (b[k] - v)));
+      }, j ? ['orange', 'gold'] : ['white', 'gold'], j * 220));
+      trace(72, u => polar(tau * u, 1.08), ['gold'], 360);
+    } else if (kind === 'butterfly') {
+      for (const side of [-1, 1]) {
+        for (const lower of [false, true]) {
+          const wing = a => {
+            const r = (1 - Math.cos(a)) / 2, w = .3 * Math.sin(a);
+            return lower ? [side * (.55 * r + w), .69 * r - w * .65]
+              : [side * (.94 * r + w * .65), -.72 * r + w];
+          };
+          trace(132, u => wing(tau * u), lower ? ['violet', 'rose'] : ['cyan', 'white']);
+          trace(64, u => wing(tau * u).map(v => v * .64), ['gold', 'rose'], 210);
+        }
+        trace(18, u => [side * .18 * u * u, -.13 - .25 * u], ['gold']);
+      }
+      trace(30, u => [0, (u - .5) * .52], ['white']);
+    } else if (kind === 'plum') {
+      for (let i = 0; i < 5; i++) {
+        const a = tau * i / 5 - Math.PI / 2;
+        trace(100, u => {
+          const x = .52 - .48 * Math.cos(tau * u), y = .35 * Math.sin(tau * u);
+          return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+        }, ['rose', 'red', 'rose'], i * 110);
+        for (let j = -1; j <= 1; j++) trace(14, u => polar(a + j * .25, .3 * u), ['gold'], 550);
+      }
+    } else if (kind === 'galaxy') {
+      ['cyan', 'violet', 'rose'].forEach((c, i) => {
+        trace(220, u => polar(i * tau / 3 + u * 5, u + rnd(-.04, .04)), [c, c, 'white'], i * 100);
+      });
+      trace(100, u => polar(tau * u, rnd(.02, .16)), ['gold', 'white']);
+    }
   };
   FX.finale = () => {
     const n = W > 700 ? 7 : 5;

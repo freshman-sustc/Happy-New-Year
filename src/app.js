@@ -106,6 +106,7 @@
   function toMain() {
     clearLater();
     ['cover', 'intro', 'mid', 'end'].forEach(hide);
+    playing = false; playNext();
     show('main'); stage = 'main'; st.opened = true; FX.auto(1);
   }
   $('intro').addEventListener('pointerdown', () => { if (stage === 'intro') toMain(); });
@@ -142,22 +143,36 @@
       if (p >= 1) setTimeout(() => FX.launch(x, Math.max(40, ty - 40), { s: 1.3, type: 'willow', whistle: false }), 420);
     } else FX.launch(x, ty);
     st.count++;
-    $('hint').style.opacity = 0;
+    if (!playing) $('hint').style.opacity = 0;
     updCount();
-    if (st.count === 20 && !st.egg) egg();
+    const prize = prizes.find(([n]) => n === st.count);
+    if (prize) { pending.push(prize); playNext(); }
   }
+  const prizes = [
+    [5, 'star', '金星点灯'], [10, 'butterfly', '蝶舞流光'],
+    [15, 'plum', '梅开五福'], [20, 'fu', '福到万家'], [30, 'galaxy', '星河入梦']
+  ];
+  const pending = [];
+  let playing = false;
   function updCount() {
-    $('count').textContent = st.count === 0 ? '放满 20 朵烟花，有彩蛋'
-      : st.count < 20 ? `已放 ${st.count} 朵，再放 ${20 - st.count} 朵有彩蛋`
-      : `已放 ${st.count} 朵 · 彩蛋已解锁`;
+    const next = prizes.find(([n]) => n > st.count);
+    $('count').textContent = next
+      ? `已放 ${st.count} 朵 · 再放 ${next[0] - st.count} 朵解锁彩蛋`
+      : `已放 ${st.count} 朵 · 五个彩蛋全收集`;
   }
-  async function egg() {
-    st.egg = true;
-    toast('彩蛋解锁：送你一个大大的「福」');
-    await fontReady('80px "Ma Shan Zheng"', '福');
-    const { W, H } = FX.size();
-    FX.text('福', { font: HAND, y: 0.38, size: Math.min(W * 0.55, H * 0.34, 300), cols: ['gold', 'red'], hold: 3800 });
+  function playNext() {
+    if (playing || !pending.length) return;
+    playing = true;
+    const [n, kind, name] = pending.shift();
+    $('hint').textContent = `第 ${n} 朵 · ${name}`;
+    $('hint').style.opacity = 1;
     Snd.chime();
+    if (kind === 'fu') {
+      st.egg = true;
+      const { W, H } = FX.size();
+      FX.text('福', { font: HAND, y: .46, size: Math.min(W * .55, H * .34, 300), cols: ['gold', 'red'], hold: 3800 });
+    } else FX.pattern(kind);
+    later(() => { $('hint').style.opacity = 0; playing = false; playNext(); }, kind === 'fu' ? 4050 : 3450);
   }
   addEventListener('keydown', e => {
     if (e.key === 'Escape') closeAll();
@@ -171,7 +186,9 @@
   let mid = null;
   function midnight(zeroAt, real) {
     if (real) st.played = true;
-    clearLater(); closeAll();
+    clearLater();
+    if (playing) $('hint').style.opacity = 0;
+    playing = false; closeAll();
     hide('main'); hide('end'); show('mid');
     stage = 'mid'; FX.auto(0);
     mid = { zeroAt, last: -1, done: false };

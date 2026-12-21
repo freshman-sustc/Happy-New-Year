@@ -225,7 +225,7 @@ input::placeholder{color:rgba(255,242,224,.42)}
   </div>
   <div class="bottom">
     <p id="hint">点一下夜空放烟花，长按能蓄力放大的</p>
-    <p id="count">放满 20 朵烟花，有彩蛋</p>
+    <p id="count">放满 5 朵烟花，解锁第一个彩蛋</p>
     <button type="button" class="btn ghost" id="pp" hidden>把愿望做成海报</button>
     <div class="dock">
       <button class="btn" id="bWish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M8.5 4h7M8 4.5C5.5 7 5.5 15 8 18h8c2.5-3 2.5-11 0-13.5M9 18v2.5h6V18M12 8v6"/></svg>许个愿</button>
@@ -696,6 +696,7 @@ input::placeholder{color:rgba(255,242,224,.42)}
   function stepGlyph(now) {
     for (let i = glyph.length - 1; i >= 0; i--) {
       const g = glyph[i];
+      if (now < g.t0) continue;
       if (now >= g.end) {
         add({ x: g.x, y: g.y, vx: rnd(-0.6, 0.6), vy: rnd(-0.5, 0.3), life: rnd(50, 90), max: 90, col: g.col, s: g.s, g: 0.045, d: 0.97, fl: 0, tr: 0, cr: 0 });
         glyph[i] = glyph[glyph.length - 1]; glyph.pop(); continue;
@@ -703,7 +704,19 @@ input::placeholder{color:rgba(255,242,224,.42)}
       const p = Math.max(0, Math.min(1, (now - g.t0) / g.dur)), e = 1 - Math.pow(1 - p, 3);
       g.x = g.sx + (g.tx - g.sx) * e;
       g.y = g.sy + (g.ty - g.sy) * e - Math.sin(p * Math.PI) * 30;
+      if (!RM && g.kind) {
+        const t = (now - g.start) / 1000;
+        if (g.kind === 'butterfly') {
+          g.x = g.cx + (g.x - g.cx) * (.82 + .18 * Math.cos(t * 6));
+          g.y -= 10 * Math.sin(t * 3) * e;
+        } else if (g.kind === 'galaxy') {
+          const a = t * .85, dx = g.x - g.cx, dy = g.y - g.cy;
+          g.x = g.cx + dx * Math.cos(a) - dy * Math.sin(a);
+          g.y = g.cy + (dx * Math.sin(a) + dy * Math.cos(a)) * .72;
+        }
+      }
       C.globalAlpha = p < 1 ? 0.9 : 0.62 + 0.38 * Math.sin(now / 180 + g.ph);
+      if (g.kind) C.globalAlpha *= .56;
       C.fillStyle = g.col; C.fillRect(g.x - g.s / 2, g.y - g.s / 2, g.s, g.s);
     }
   }
@@ -757,6 +770,58 @@ input::placeholder{color:rgba(255,242,224,.42)}
     const cx = W / 2, cy = H * (o.y || 0.3), now = performance.now(), cols = (o.cols || ['gold', 'white']).map(c => PAL[c] || c);
     for (const [px, py] of pts) glyph.push({ sx: cx + rnd(-8, 8), sy: cy + rnd(-8, 8), x: cx, y: cy, tx: cx + px, ty: cy + py, t0: now + rnd(0, 200), dur: rnd(900, 1400), end: now + (o.hold || 3400), col: pick(cols), s: rnd(1.7, 2.5), ph: rnd(0, 6.28) });
     burst(cx, cy, { type: 'peony', s: 1.2, cols: o.cols || ['gold', 'white'] });
+  };
+  // 彩蛋共享文字烟花的聚散效果，坐标以图案半径为单位。
+  FX.pattern = kind => {
+    const cx = W / 2, cy = H * .47, radius = Math.min(W * .37, H * .18, 200);
+    const start = performance.now(), tau = Math.PI * 2;
+    const trace = (n, curve, colors, delay = 0) => {
+      const steps = RM ? Math.ceil(n / 2) : n;
+      for (let i = 0; i < steps; i++) {
+        const u = i / steps, [x, y] = curve(u);
+        glyph.push({ kind, cx, cy, start, sx: cx, sy: cy, x: cx, y: cy,
+          tx: cx + x * radius, ty: cy + y * radius, t0: start + delay + u * 210,
+          dur: RM ? 320 : rnd(730, 910), end: start + 2950 + rnd(0, 280),
+          col: PAL[pick(colors)], s: rnd(1.7, 2.8), ph: rnd(0, tau) });
+      }
+    };
+    const polar = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
+    if (kind === 'star') {
+      const tip = i => polar(tau * i / 10 - Math.PI / 2, i % 2 ? .44 : 1);
+      [1, .69].forEach((scale, j) => trace(210, u => {
+        const i = Math.floor(u * 10), f = u * 10 - i, a = tip(i), b = tip(i + 1);
+        return a.map((v, k) => scale * (v + f * (b[k] - v)));
+      }, j ? ['orange', 'gold'] : ['white', 'gold'], j * 220));
+      trace(72, u => polar(tau * u, 1.08), ['gold'], 360);
+    } else if (kind === 'butterfly') {
+      for (const side of [-1, 1]) {
+        for (const lower of [false, true]) {
+          const wing = a => {
+            const r = (1 - Math.cos(a)) / 2, w = .3 * Math.sin(a);
+            return lower ? [side * (.55 * r + w), .69 * r - w * .65]
+              : [side * (.94 * r + w * .65), -.72 * r + w];
+          };
+          trace(132, u => wing(tau * u), lower ? ['violet', 'rose'] : ['cyan', 'white']);
+          trace(64, u => wing(tau * u).map(v => v * .64), ['gold', 'rose'], 210);
+        }
+        trace(18, u => [side * .18 * u * u, -.13 - .25 * u], ['gold']);
+      }
+      trace(30, u => [0, (u - .5) * .52], ['white']);
+    } else if (kind === 'plum') {
+      for (let i = 0; i < 5; i++) {
+        const a = tau * i / 5 - Math.PI / 2;
+        trace(100, u => {
+          const x = .52 - .48 * Math.cos(tau * u), y = .35 * Math.sin(tau * u);
+          return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+        }, ['rose', 'red', 'rose'], i * 110);
+        for (let j = -1; j <= 1; j++) trace(14, u => polar(a + j * .25, .3 * u), ['gold'], 550);
+      }
+    } else if (kind === 'galaxy') {
+      ['cyan', 'violet', 'rose'].forEach((c, i) => {
+        trace(220, u => polar(i * tau / 3 + u * 5, u + rnd(-.04, .04)), [c, c, 'white'], i * 100);
+      });
+      trace(100, u => polar(tau * u, rnd(.02, .16)), ['gold', 'white']);
+    }
   };
   FX.finale = () => {
     const n = W > 700 ? 7 : 5;
@@ -1312,6 +1377,7 @@ window.WHO = [
   function toMain() {
     clearLater();
     ['cover', 'intro', 'mid', 'end'].forEach(hide);
+    playing = false; playNext();
     show('main'); stage = 'main'; st.opened = true; FX.auto(1);
   }
   $('intro').addEventListener('pointerdown', () => { if (stage === 'intro') toMain(); });
@@ -1348,22 +1414,36 @@ window.WHO = [
       if (p >= 1) setTimeout(() => FX.launch(x, Math.max(40, ty - 40), { s: 1.3, type: 'willow', whistle: false }), 420);
     } else FX.launch(x, ty);
     st.count++;
-    $('hint').style.opacity = 0;
+    if (!playing) $('hint').style.opacity = 0;
     updCount();
-    if (st.count === 20 && !st.egg) egg();
+    const prize = prizes.find(([n]) => n === st.count);
+    if (prize) { pending.push(prize); playNext(); }
   }
+  const prizes = [
+    [5, 'star', '金星点灯'], [10, 'butterfly', '蝶舞流光'],
+    [15, 'plum', '梅开五福'], [20, 'fu', '福到万家'], [30, 'galaxy', '星河入梦']
+  ];
+  const pending = [];
+  let playing = false;
   function updCount() {
-    $('count').textContent = st.count === 0 ? '放满 20 朵烟花，有彩蛋'
-      : st.count < 20 ? `已放 ${st.count} 朵，再放 ${20 - st.count} 朵有彩蛋`
-      : `已放 ${st.count} 朵 · 彩蛋已解锁`;
+    const next = prizes.find(([n]) => n > st.count);
+    $('count').textContent = next
+      ? `已放 ${st.count} 朵 · 再放 ${next[0] - st.count} 朵解锁彩蛋`
+      : `已放 ${st.count} 朵 · 五个彩蛋全收集`;
   }
-  async function egg() {
-    st.egg = true;
-    toast('彩蛋解锁：送你一个大大的「福」');
-    await fontReady('80px "Ma Shan Zheng"', '福');
-    const { W, H } = FX.size();
-    FX.text('福', { font: HAND, y: 0.38, size: Math.min(W * 0.55, H * 0.34, 300), cols: ['gold', 'red'], hold: 3800 });
+  function playNext() {
+    if (playing || !pending.length) return;
+    playing = true;
+    const [n, kind, name] = pending.shift();
+    $('hint').textContent = `第 ${n} 朵 · ${name}`;
+    $('hint').style.opacity = 1;
     Snd.chime();
+    if (kind === 'fu') {
+      st.egg = true;
+      const { W, H } = FX.size();
+      FX.text('福', { font: HAND, y: .46, size: Math.min(W * .55, H * .34, 300), cols: ['gold', 'red'], hold: 3800 });
+    } else FX.pattern(kind);
+    later(() => { $('hint').style.opacity = 0; playing = false; playNext(); }, kind === 'fu' ? 4050 : 3450);
   }
   addEventListener('keydown', e => {
     if (e.key === 'Escape') closeAll();
@@ -1377,7 +1457,9 @@ window.WHO = [
   let mid = null;
   function midnight(zeroAt, real) {
     if (real) st.played = true;
-    clearLater(); closeAll();
+    clearLater();
+    if (playing) $('hint').style.opacity = 0;
+    playing = false; closeAll();
     hide('main'); hide('end'); show('mid');
     stage = 'mid'; FX.auto(0);
     mid = { zeroAt, last: -1, done: false };
