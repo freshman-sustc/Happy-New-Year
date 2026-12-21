@@ -25,13 +25,16 @@ main{width:min(680px,100%)}h1{margin:0 0 6px;font:400 clamp(28px,7vw,44px)/1.2 "
 </main>
 <script>
 {
-  const API_BASE = 'https://4t5xl3ac5227g.kimi.site';
+  const API_BASE = 'https://happy-new-year-stats.freshman-sustc.workers.dev';
   const fmt = new Intl.NumberFormat('zh-CN');
   async function load() {
     const b = document.getElementById('refresh'), meta = document.getElementById('meta');
+    if (b.disabled) return;
+    const ctrl = new AbortController();
+    const timeout = setTimeout(() => ctrl.abort(), 12000);
     b.disabled = true; meta.textContent = '正在读取统计……';
     try {
-      const r = await fetch(API_BASE + '/api/analytics/summary', { cache: 'no-store', credentials: 'omit' });
+      const r = await fetch(API_BASE + '/api/analytics/summary', { signal: ctrl.signal, cache: 'no-store', credentials: 'omit' });
       const j = await r.json();
       if (!r.ok || !j.ok || !Number.isSafeInteger(j.data?.pv) || !Number.isSafeInteger(j.data?.uv)) throw new Error('invalid response');
       document.getElementById('pv').textContent = fmt.format(j.data.pv);
@@ -39,7 +42,7 @@ main{width:min(680px,100%)}h1{margin:0 0 6px;font:400 clamp(28px,7vw,44px)/1.2 "
       const t = j.data.updated_at ? new Date(j.data.updated_at).toLocaleString('zh-CN', { hour12: false }) : '暂无访问记录';
       meta.textContent = `最近更新：${t}`;
     } catch (e) { meta.textContent = '暂时读取失败，请稍后刷新。'; }
-    finally { b.disabled = false; }
+    finally { clearTimeout(timeout); b.disabled = false; }
   }
   document.getElementById('refresh').addEventListener('click', load);
   load(); setInterval(load, 30000);

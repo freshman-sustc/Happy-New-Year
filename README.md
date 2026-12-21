@@ -82,10 +82,9 @@ Facebook 的 Open Graph 封面为 [横版图片](https://freshman-sustc.github.i
 
 贺卡加载时，`src/analytics.js` 尝试发送一次 `pageview` 事件。上报内容包含事件名和随机访客标识，不含愿望、签文、照片或音乐。PV 表示页面浏览次数，UV 按保存在浏览器本地的随机标识去重。更换浏览器或清除本地数据后，同一人可能被重复计数。
 
-**本地预览也会向当前配置的远程服务上报。** 统计页从同一服务读取汇总数据。仓库只包含前端，GitHub Pages 不提供统计后端。
+统计页和贺卡仍托管在 GitHub Pages。访问上报和汇总查询由 [Cloudflare Worker](worker/) 处理，数据保存在 D1。本地预览不计入正式访问。正式站点只上报随机标识、访问事件和是否持有旧版标识，不上传表单内容。D1 保存标识摘要、浏览次数、是否计入新增 UV 和最近访问时间。
 
-- 不需要统计时，把 `src/analytics.js` 中的 `API_BASE` 设为 `''`，重新打包即可停止上报。可省略发布 `stats.html`。
-- 使用自己的统计服务时，同步修改 `src/analytics.js` 和 `src/stats.html` 中的 `API_BASE`，再重新打包。服务需支持 `POST /api/analytics/collect` 和 `GET /api/analytics/summary`。
+原服务迁移时可恢复的累计基数为 56 PV、42 UV。旧接口没有提供访客明细，因此沿用旧浏览器标识估算回访。历史故障期间未成功记录的访问无法补回。若需迁移域名，同步修改 Worker 的来源限制及 `src/analytics.js`、`src/stats.html`，然后重新打包。
 
 ## 功能一览
 

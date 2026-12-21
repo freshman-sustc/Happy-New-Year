@@ -336,8 +336,8 @@ input::placeholder{color:rgba(255,242,224,.42)}
 <script>
 /* 匿名访问统计：只上报随机访客标识和 pageview，不收集表单内容或个人信息。 */
 (() => {
-  const API_BASE = 'https://4t5xl3ac5227g.kimi.site';
-  if (!API_BASE || API_BASE.includes('__ANALYTICS_')) return;
+  const API_BASE = 'https://happy-new-year-stats.freshman-sustc.workers.dev';
+  if (!API_BASE || location.origin !== 'https://freshman-sustc.github.io') return;
   const KEY = 'ny-visitor-id-v1';
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   function uuid() {
@@ -351,20 +351,24 @@ input::placeholder{color:rgba(255,242,224,.42)}
   }
   let id = '';
   try { id = localStorage.getItem(KEY) || ''; } catch (e) {}
+  // 旧服务只有汇总。保留原有标识，避免迁移后老浏览器首次回访重复加 UV。
+  const marker = KEY + '-d1';
+  let legacy = UUID.test(id);
+  if (legacy) {
+    try { legacy = localStorage.getItem(marker) !== id; } catch {}
+  }
   if (!UUID.test(id)) {
     id = uuid();
     if (!id) return;
-    try { localStorage.setItem(KEY, id); } catch (e) {}
+    try { localStorage.setItem(marker, id); localStorage.setItem(KEY, id); } catch (e) {}
   }
-  const body = JSON.stringify({ visitor_id: id, event: 'pageview' });
+  const body = JSON.stringify({ visitor_id: id, event: 'pageview', legacy });
   const url = API_BASE + '/api/analytics/collect';
-  let sent = false;
-  if (navigator.sendBeacon) {
-    try { sent = navigator.sendBeacon(url, new Blob([body], { type: 'text/plain;charset=UTF-8' })); } catch (e) {}
-  }
-  if (!sent && window.fetch) {
-    fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body, keepalive: true, credentials: 'omit' }).catch(() => {});
-  }
+  // 每次页面加载只提交一次。非凭据的简单请求无需预检。
+  fetch(url, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    body, keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer'
+  }).catch(() => {});
 })();
 </script>
 <script>
