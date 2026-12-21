@@ -10,7 +10,7 @@
   session();
   const rnd = (a, b) => a + Math.random() * (b - a);
 
-  // 每个整秒存放一条语音，0–9 秒是十到一，第 10 秒是祝福。
+  // 每个整秒存放一条语音，0–9 秒是十到一，第 10 秒起是齐声祝福和欢呼。
   let speech = null, bed = null, speaker = null;
   function loadVoice() {
     const unpack = bytes => ctx.decodeAudioData(bytes, b => { speech = b; }, () => {});
@@ -29,9 +29,9 @@
     speaker.buffer = speech;
     speaker.connect(out);
     gain.cancelScheduledValues(t);
-    gain.setTargetAtTime(n ? .32 : .15, t, .015);
-    gain.setTargetAtTime(1, t + (n ? .55 : 1.15), .12);
-    speaker.start(t, 10 - n, n ? .75 : 1.75);
+    gain.setTargetAtTime(n ? .29 : .13, t, .015);
+    gain.setTargetAtTime(1, t + (n ? .62 : 2.3), .12);
+    speaker.start(t, 10 - n, n ? .995 : 4);
   }
   function ensure() {
     if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return true; }
