@@ -1221,11 +1221,13 @@ window.WHO = [
   document.head.append(fl);
   const fontReady = (f, txt) => Promise.race([document.fonts ? document.fonts.load(f, txt).catch(() => {}) : null, new Promise(r => setTimeout(r, 900))]);
 
-  // 时间：数到下一个 1 月 1 日 0 点（看的人所在时区）；1 月 1–7 日打开则进入“已到来”模式
-  const D0 = new Date();
-  let arrived = D0.getMonth() === 0 && D0.getDate() <= 7;
-  const Y = arrived ? D0.getFullYear() : D0.getFullYear() + 1;
-  const target = new Date(Y, 0, 1).getTime(), yStart = new Date(Y - 1, 0, 1).getTime(), yEnd = new Date(Y + 1, 0, 1).getTime();
+  // 上海时间（Asia/Shanghai，UTC+8）：按上海日历判断新年展示期，再转回绝对时间戳。
+  const shanghaiOffset = 8 * 60 * 60 * 1000;
+  const shanghaiDate = new Date(now() + shanghaiOffset);
+  let arrived = shanghaiDate.getUTCMonth() === 0 && shanghaiDate.getUTCDate() <= 7;
+  const Y = shanghaiDate.getUTCFullYear() + (arrived ? 0 : 1);
+  const newYear = year => Date.UTC(year, 0, 1) - shanghaiOffset;
+  const target = newYear(Y), yStart = newYear(Y - 1), yEnd = newYear(Y + 1);
   document.querySelectorAll('.yr').forEach(e => { e.textContent = Y; });
   document.querySelectorAll('.py').forEach(e => { e.textContent = Y - 1; });
 
