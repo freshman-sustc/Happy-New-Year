@@ -1,4 +1,4 @@
-/* 声音：全部用 WebAudio 现场合成，不需要任何音频文件 */
+/* 声音：Web Audio 合成音乐、烟花音效并播放普通话倒数 */
 {
   let ctx = null, out = null, sfx = null, mus = null, noise = null;
   let muted = false, musicOn = false, startT = 0, evI = 0, timer = 0;
@@ -10,6 +10,29 @@
   session();
   const rnd = (a, b) => a + Math.random() * (b - a);
 
+  // 每个整秒存放一条语音，0–9 秒是十到一，第 10 秒是祝福。
+  let speech = null, bed = null, speaker = null;
+  function loadVoice() {
+    const unpack = bytes => ctx.decodeAudioData(bytes, b => { speech = b; }, () => {});
+    const clip = '__COUNTDOWN_MP3__';
+    if (clip.startsWith('__')) {
+      fetch('countdown.mp3').then(r => r.arrayBuffer()).then(unpack).catch(() => {});
+    } else {
+      unpack(Uint8Array.from(atob(clip), c => c.charCodeAt(0)).buffer);
+    }
+  }
+  function voice(n) {
+    if (!ok() || !speech || document.hidden) return;
+    const t = ctx.currentTime, gain = bed.gain;
+    if (speaker) speaker.stop();
+    speaker = ctx.createBufferSource();
+    speaker.buffer = speech;
+    speaker.connect(out);
+    gain.cancelScheduledValues(t);
+    gain.setTargetAtTime(n ? .32 : .15, t, .015);
+    gain.setTargetAtTime(1, t + (n ? .55 : 1.15), .12);
+    speaker.start(t, 10 - n, n ? .75 : 1.75);
+  }
   function ensure() {
     if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return true; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -20,8 +43,10 @@
     comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 5;
     comp.attack.value = 0.003; comp.release.value = 0.25;
     out.connect(comp); comp.connect(ctx.destination);
-    sfx = ctx.createGain(); sfx.gain.value = 0.9; sfx.connect(out);
-    mus = ctx.createGain(); mus.gain.value = 0.55; mus.connect(out);
+    bed = ctx.createGain(); bed.connect(out);
+    loadVoice();
+    sfx = ctx.createGain(); sfx.gain.value = 0.9; sfx.connect(bed);
+    mus = ctx.createGain(); mus.gain.value = 0.55; mus.connect(bed);
     const len = ctx.sampleRate * 2;
     noise = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = noise.getChannelData(0);
@@ -170,13 +195,15 @@
     setMode('file');
   }
   function setMuted(m) {
+    if (m && speaker) speaker.stop();
     muted = m;
     try { localStorage.setItem('ny-muted', m ? '1' : '0'); } catch (e) {}
     if (out) out.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.05);
   }
   function pause(hidden) {
     if (!ctx) return;
+    if (hidden && speaker) speaker.stop();
     if (hidden) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {});
   }
-  window.Snd = { ensure, boom, whistle, crackle, rattle, tick, chime, startMusic, setMuted, pause, setMode, loadFile, isMuted: () => muted, mode: () => mode, fileName: () => fname };
+  window.Snd = { ensure, voice, boom, whistle, crackle, rattle, tick, chime, startMusic, setMuted, pause, setMode, loadFile, isMuted: () => muted, mode: () => mode, fileName: () => fname };
 }

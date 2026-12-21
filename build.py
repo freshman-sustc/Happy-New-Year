@@ -4,6 +4,7 @@
 用法：在项目文件夹里运行
     python3 build.py
 """
+import base64
 import re
 from pathlib import Path
 
@@ -15,6 +16,9 @@ OUT = ROOT / 'dist' / 'index.html'
 def inline(match):
     """把 <script src="xx.js"></script> 换成脚本本身的内容。"""
     code = (SRC / match.group(1)).read_text(encoding='utf-8')
+    if match.group(1) == 'audio.js':
+        voice = base64.b64encode((SRC / 'countdown.mp3').read_bytes()).decode('ascii')
+        code = code.replace('__COUNTDOWN_MP3__', voice)
     # 脚本里如果出现 </script，会提前结束标签，先转义
     code = re.sub(r'</(script)', r'<\\/\1', code, flags=re.I)
     if not code.endswith('\n'):

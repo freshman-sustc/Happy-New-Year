@@ -62,7 +62,7 @@
         setU('hh', p2(Math.floor(s / 3600) % 24));
         setU('mm', p2(Math.floor(s / 60) % 60));
         setU('ss', p2(s % 60));
-        if ((stage === 'main' || stage === 'end') && r <= 10400 && !st.played) midnight(target, true);
+        if ((stage === 'main' || stage === 'end') && r <= 10000 && !st.played) midnight(target, true);
       }
     }
     const a = arrived ? target : yStart, b = arrived ? yEnd : target, f = Math.max(0, Math.min(1, (t - a) / (b - a)));
@@ -200,6 +200,7 @@
     const r = mid.zeroAt - now(), n = r > 0 ? Math.min(10, Math.ceil(r / 1000)) : 0;
     if (n !== mid.last) {
       mid.last = n;
+      Snd.voice(n);
       const N = $('num'), R = $('ring');
       N.className = ''; void N.offsetWidth;
       if (n > 0) {
@@ -230,6 +231,8 @@
     return `跨年反应 ${s} 秒 · 慢慢来，好运不赶路`;
   }
   function finale(d) {
+    // 最后一秒允许抢跑，仍在原定零点送出祝福。
+    if (mid.last !== 0) setTimeout(() => Snd.voice(0), Math.max(0, mid.zeroAt - now()));
     mid.done = true; mid = null;
     hide('mid'); stage = 'end';
     const E = $('end');
@@ -245,8 +248,8 @@
     later(() => E.classList.add('t1'), 1500);
     later(() => { E.classList.add('t2'); FX.auto(1.6); }, 5600);
   }
-  $('bGo').addEventListener('click', () => { Snd.ensure(); midnight(now() + 10050, false); });
-  $('bAgain').addEventListener('click', () => midnight(now() + 10050, false));
+  $('bGo').addEventListener('click', () => { Snd.ensure(); midnight(now() + 10000, false); });
+  $('bAgain').addEventListener('click', () => midnight(now() + 10000, false));
   $('bBack').addEventListener('click', toMain);
 
   /* ---------- 许愿孔明灯 ---------- */
