@@ -6,7 +6,7 @@
 
 倒计时页面上可以点夜空放烟花、许愿放孔明灯、抽新年签。许下的愿望和抽到的签都能做成分享海报。
 
-[打开贺卡](https://3zfn2h4il7obo.ok.kimi.link/) · [查看访问统计](https://3zfn2h4il7obo.ok.kimi.link/stats.html) · [下载单文件贺卡](https://github.com/freshman-sustc/Happy-New-Year/raw/refs/heads/main/dist/index.html)
+[打开贺卡](https://freshman-sustc.github.io/Happy-New-Year/) · [查看访问统计](https://freshman-sustc.github.io/Happy-New-Year/stats.html) · [下载单文件贺卡](https://github.com/freshman-sustc/Happy-New-Year/raw/refs/heads/main/dist/index.html)
 
 ## 怎么分享
 
@@ -41,13 +41,11 @@ node dev-server.mjs --host 127.0.0.1
 
 ### 使用 GitHub Pages
 
-如果从本仓库的 `main` 分支根目录发布，贺卡入口位于 `dist/`。仓库首页显示的 README 和贺卡是两个不同的页面。
+本站从 `gh-pages` 分支的根目录发布。顶部的「打开贺卡」指向网站首页，「查看访问统计」指向同一目录下的 `stats.html`。
 
-1. 将修改后的 `src/` 和重新生成的 `dist/` 一起提交到 `main`。
-2. 打开 [Settings → Pages](https://github.com/freshman-sustc/Happy-New-Year/settings/pages)，在 **Build and deployment** 中选择 **Deploy from a branch**，选中 `main` 和 `/ (root)`，保存。
-3. 在 [Actions](https://github.com/freshman-sustc/Happy-New-Year/actions) 确认部署成功后，访问 `https://freshman-sustc.github.io/Happy-New-Year/dist/`。统计页在同一路径下的 `stats.html`。
-
-如果想让网址以 `/Happy-New-Year/` 结尾，可以用 GitHub Actions 单独发布 `dist/` 的内容。更新 GitHub Pages 不会同步更新顶部的 Kimi 托管版本。
+1. 在 `main` 分支修改源码，运行 `python3 build.py`，提交源码和构建结果。
+2. 将 `dist/` 内的文件同步到 `gh-pages` 分支根目录，保留 `index.html`、`新年好.html` 和 `stats.html`。仅更新 `main` 不会自动更新线上版本。
+3. 在 [Actions](https://github.com/freshman-sustc/Happy-New-Year/actions) 确认部署成功后，打开顶部的两个链接检查页面。
 
 ## 文件说明
 
