@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS legacy (
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  pv INTEGER NOT NULL CHECK(pv>=0),
+  uv INTEGER NOT NULL CHECK(uv>=0 AND uv<=pv),
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS visitors (
+  visitor TEXT PRIMARY KEY,
+  views INTEGER NOT NULL,
+  new_uv INTEGER NOT NULL CHECK(new_uv IN (0,1)),
+  updated_at TEXT NOT NULL
+) WITHOUT ROWID;

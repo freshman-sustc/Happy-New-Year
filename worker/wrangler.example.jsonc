@@ -1,0 +1,10 @@
+{
+  "name": "happy-new-year-stats",
+  "main": "index.mjs",
+  "compatibility_date": "2025-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {"binding": "DB", "database_name": "happy-new-year-stats", "database_id": "REPLACE_WITH_D1_DATABASE_ID"}
+  ]
+}
