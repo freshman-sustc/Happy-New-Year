@@ -1,0 +1,10 @@
+{
+  "name": "new-year-fireworks-h5",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python build.py",
+    "dev": "node dev-server.mjs"
+  }
+}

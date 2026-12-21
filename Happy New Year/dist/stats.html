@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>访问统计 · 送你一场跨年烟花</title>
+<style>
+:root{color-scheme:dark;--night:#0b0207;--gold:#f7c873;--gold2:#ffe3a3;--ink:#fff2e0;--mute:rgba(255,242,224,.68);--line:rgba(247,200,115,.3)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 110%,#6e1a24 0,#22060f 48%,#0b0207 100%);color:var(--ink);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;display:grid;place-items:center;padding:24px}
+main{width:min(680px,100%)}h1{margin:0 0 6px;font:400 clamp(28px,7vw,44px)/1.2 "STKaiti","KaiTi",serif;color:var(--gold2)}.sub{margin:0 0 26px;color:var(--mute);font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{background:rgba(34,7,14,.82);border:1px solid var(--line);border-radius:22px;padding:26px 20px;box-shadow:0 18px 60px rgba(0,0,0,.25)}.label{color:var(--mute);font-size:14px}.value{display:block;margin-top:8px;font:400 clamp(48px,13vw,76px)/1.1 Impact,"Arial Narrow",sans-serif;color:var(--gold2);font-variant-numeric:tabular-nums}.meta{margin:22px 0;color:var(--mute);font-size:13px;min-height:22px}.row{display:flex;flex-wrap:wrap;gap:10px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:rgba(34,7,14,.82);color:var(--ink);font:15px inherit;text-decoration:none;cursor:pointer}.btn.pri{background:var(--gold);color:#3b0912;border-color:var(--gold)}.btn:disabled{opacity:.55}.note{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}@media(max-width:420px){.card{padding:22px 16px}.grid{gap:10px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>跨年烟花 · 访问统计</h1>
+  <p class="sub">只展示匿名汇总，不包含访客身份或访问明细。</p>
+  <div class="grid">
+    <section class="card"><span class="label">累计打开次数 · PV</span><strong class="value" id="pv">—</strong></section>
+    <section class="card"><span class="label">近似独立访客 · UV</span><strong class="value" id="uv">—</strong></section>
+  </div>
+  <p class="meta" id="meta" role="status">正在读取统计……</p>
+  <div class="row"><button class="btn pri" id="refresh" type="button">刷新数据</button><a class="btn" href="./">返回跨年烟花</a></div>
+  <p class="note">PV 每次打开都会累计；UV 按浏览器中的随机匿名标识去重。清除浏览器数据、换设备或换浏览器会被视为新访客，因此 UV 不等于实名人数。</p>
+</main>
+<script>
+{
+  const API_BASE = 'https://4t5xl3ac5227g.kimi.site';
+  const fmt = new Intl.NumberFormat('zh-CN');
+  async function load() {
+    const b = document.getElementById('refresh'), meta = document.getElementById('meta');
+    b.disabled = true; meta.textContent = '正在读取统计……';
+    try {
+      const r = await fetch(API_BASE + '/api/analytics/summary', { cache: 'no-store', credentials: 'omit' });
+      const j = await r.json();
+      if (!r.ok || !j.ok || !Number.isSafeInteger(j.data?.pv) || !Number.isSafeInteger(j.data?.uv)) throw new Error('invalid response');
+      document.getElementById('pv').textContent = fmt.format(j.data.pv);
+      document.getElementById('uv').textContent = fmt.format(j.data.uv);
+      const t = j.data.updated_at ? new Date(j.data.updated_at).toLocaleString('zh-CN', { hour12: false }) : '暂无访问记录';
+      meta.textContent = `最近更新：${t}`;
+    } catch (e) { meta.textContent = '暂时读取失败，请稍后刷新。'; }
+    finally { b.disabled = false; }
+  }
+  document.getElementById('refresh').addEventListener('click', load);
+  load(); setInterval(load, 30000);
+}
+</script>
+</body>
+</html>
